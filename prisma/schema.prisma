@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum DeliveryStatus {
+  RECEIVED
+  PROCESSED
+  PARTIAL
+  FAILED
+}
+
+enum ReplyStatus {
+  NOT_REQUIRED
+  PENDING
+  SENT
+  FAILED
+}
+
+enum ParseStatus {
+  PENDING
+  PARSED
+  DUPLICATE
+  UNRECOGNIZED
+  CONFLICT
+  UNSUPPORTED
+  FAILED
+}
+
+enum AccountType {
+  CREDIT_CARD
+}
+
+enum TransactionType {
+  PURCHASE
+  CANCELLATION
+}
+
+enum TransactionStatus {
+  PROVISIONAL
+  CONFIRMED
+  IGNORED
+}
+
+enum LedgerAccountType {
+  EXPENSE
+  LIABILITY
+}
+
+enum PostingSide {
+  DEBIT
+  CREDIT
+}
+
+enum ReviewStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+model WebhookDelivery {
+  id             String         @id @default(cuid())
+  body           Json
+  bodyHash       String
+  receivedAt     DateTime       @default(now())
+  status         DeliveryStatus @default(RECEIVED)
+  replyStatus    ReplyStatus    @default(NOT_REQUIRED)
+  replyError     String?
+  processedAt    DateTime?
+  rawEvents      RawEvent[]
+
+  @@index([bodyHash])
+  @@index([receivedAt])
+  @@map("webhook_deliveries")
+}
+
+model RawEvent {
+  id                 String      @id @default(cuid())
+  deliveryId         String
+  webhookEventId     String      @unique
+  eventType          String
+  rawPayload         Json
+  rawText            String?     @db.Text
+  normalizedTextHash String?
+  contentDedupeKey   String?     @unique
+  sourceUserHash     String
+  receivedAt         DateTime    @default(now())
+  parseStatus        ParseStatus @default(PENDING)
+  parseError         String?
+  duplicateOfId      String?
+  delivery           WebhookDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  duplicateOf        RawEvent?   @relation("RawEventDuplicates", fields: [duplicateOfId], references: [id], onDelete: SetNull)
+  duplicates         RawEvent[]  @relation("RawEventDuplicates")
+  transaction        Transaction?
+  reviewItems        ReviewItem[]
+
+  @@index([deliveryId])
+  @@index([receivedAt])
+  @@index([parseStatus])
+  @@map("raw_events")
+}
+
+model Account {
+  id              String            @id @default(cuid())
+  name            String
+  type            AccountType       @default(CREDIT_CARD)
+  cardLast4       String            @unique
+  currency        String            @default("THB")
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  transactions    Transaction[]
+  ledgerAccount   LedgerAccount?
+
+  @@map("accounts")
+}
+
+model Category {
+  id              String            @id @default(cuid())
+  slug            String            @unique
+  name            String            @unique
+  color           String
+  isSystem        Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  transactions    Transaction[]
+  rules           MerchantRule[]
+  ledgerAccount   LedgerAccount?
+
+  @@map("categories")
+}
+
+model Merchant {
+  id              String            @id @default(cuid())
+  displayName     String
+  canonicalKey    String            @unique
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  transactions    Transaction[]
+  rules           MerchantRule[]
+
+  @@map("merchants")
+}
+
+model MerchantRule {
+  id                String        @id @default(cuid())
+  matchKey          String        @unique
+  merchantId        String
+  defaultCategoryId String?
+  defaultNote       String?
+  enabled           Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  merchant          Merchant      @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  defaultCategory   Category?     @relation(fields: [defaultCategoryId], references: [id], onDelete: SetNull)
+  transactions      Transaction[]
+
+  @@map("merchant_rules")
+}
+
+model Transaction {
+  id                   String            @id @default(cuid())
+  rawEventId           String            @unique
+  accountId            String
+  type                 TransactionType
+  status               TransactionStatus @default(PROVISIONAL)
+  amountMinor          Int
+  currency             String
+  occurredOn           DateTime          @db.Date
+  dateYearInferred     Boolean           @default(true)
+  merchantRaw          String
+  merchantKey          String
+  merchantId           String
+  categoryId           String
+  availableCreditMinor Int?
+  parserConfidence     Float
+  semanticFingerprint  String
+  note                 String?
+  appliedRuleId        String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  rawEvent             RawEvent          @relation(fields: [rawEventId], references: [id], onDelete: Cascade)
+  account              Account           @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  merchant             Merchant          @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  category             Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  appliedRule          MerchantRule?     @relation(fields: [appliedRuleId], references: [id], onDelete: SetNull)
+  postings             LedgerPosting[]
+  reviewItems          ReviewItem[]
+
+  @@index([occurredOn])
+  @@index([status, occurredOn])
+  @@index([merchantKey])
+  @@index([semanticFingerprint])
+  @@map("transactions")
+}
+
+model LedgerAccount {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  type        LedgerAccountType
+  categoryId  String?           @unique
+  accountId   String?           @unique
+  category    Category?         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  account     Account?          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  postings    LedgerPosting[]
+
+  @@map("ledger_accounts")
+}
+
+model LedgerPosting {
+  id              String        @id @default(cuid())
+  transactionId   String
+  ledgerAccountId String
+  side            PostingSide
+  amountMinor     Int
+  transaction     Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  ledgerAccount   LedgerAccount @relation(fields: [ledgerAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([transactionId, ledgerAccountId, side])
+  @@index([ledgerAccountId])
+  @@map("ledger_postings")
+}
+
+model ReviewItem {
+  id            String       @id @default(cuid())
+  rawEventId    String?
+  transactionId String?
+  reason        String
+  details       Json?
+  status        ReviewStatus @default(OPEN)
+  createdAt     DateTime     @default(now())
+  resolvedAt    DateTime?
+  rawEvent      RawEvent?    @relation(fields: [rawEventId], references: [id], onDelete: Cascade)
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("review_items")
+}

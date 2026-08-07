@@ -1,0 +1,20 @@
+import "next-auth";
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      githubId: string;
+      authenticatedAt: number;
+      name?: string | null;
+      email?: string | null;
+      image?: string | null;
+    };
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT {
+    githubId?: string;
+    authenticatedAt?: number;
+  }
+}
