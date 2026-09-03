@@ -15,9 +15,9 @@ Do not commit or share the secret or access token.
 
 ## 2. Find your allowlisted user ID
 
-Deploy the application first, temporarily configure a known placeholder for `LINE_ALLOWED_USER_ID`, and forward a harmless test message. Inspect the authenticated webhook only in a secure environment to obtain `source.userId`, then set that exact value in Vercel and redeploy. Do not add it to application logs or screenshots.
+In the LINE Developers Console, open the Messaging API channel and go to **Basic settings**. Copy **Your user ID** and set it as `LINE_ALLOWED_USER_ID`. LINE shows this when the developer account is linked to a LINE account/Business ID.
 
-Alternatively, use LINE's documented profile/user-ID tooling while signed into the provider that owns the Messaging API channel.
+Do not add the ID to application logs or screenshots. The webhook independently verifies LINE's signature before accepting events.
 
 ## 3. Register the webhook
 

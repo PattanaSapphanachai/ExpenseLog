@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
+import { MonthSelector } from "@/components/month-selector";
 import { TransactionRow } from "@/components/transaction-row";
 import { getDashboardSummary } from "@/modules/dashboard/queries";
 import { formatBaht } from "@/modules/uob/format";
@@ -20,10 +21,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           <h1>{monthLabel}</h1>
           <p className="subtitle">Every purchase and cancellation, with no spreadsheet guilt.</p>
         </div>
-        <form className="field" method="get">
-          <label htmlFor="month">Month</label>
-          <input id="month" type="month" name="month" defaultValue={summary.range.selected} aria-label="Choose month" />
-        </form>
+        <MonthSelector selectedMonth={summary.range.selected} />
       </header>
 
       <section className="metrics" aria-label="Monthly totals">
