@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
-import { ArrowLeft, Fingerprint, ReceiptText, Tags } from "lucide-react";
+import { ArrowLeft, CreditCard, Fingerprint, ReceiptText, Tags } from "lucide-react";
 import Link from "next/link";
 import { getTransaction } from "@/modules/dashboard/queries";
 import { prisma } from "@/lib/prisma";
-import { saveMerchantRuleAction, updateTransactionAction } from "@/app/actions";
+import { saveMerchantRuleAction, setTransactionPaymentAction, updateTransactionAction } from "@/app/actions";
 import { expenseEffect, formatBaht } from "@/modules/uob/format";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +53,24 @@ export default async function TransactionDetailPage({ params }: { params: Promis
         </div>
 
         <aside className="stack">
+          <article className="surface panel">
+            <div className="panel-head">
+              <h2><CreditCard size={18} /> Card bill</h2>
+              <span className={`badge ${transaction.paidAt ? "paid" : "unpaid"}`}>{transaction.paidAt ? "Paid" : "Unpaid"}</span>
+            </div>
+            <p className="muted">
+              {transaction.paidAt
+                ? `Marked paid on ${transaction.paidAt.toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "Asia/Bangkok" })}.`
+                : "This transaction is included in the unpaid card balance."}
+            </p>
+            <form action={setTransactionPaymentAction}>
+              <input type="hidden" name="id" value={transaction.id} />
+              <input type="hidden" name="paid" value={transaction.paidAt ? "false" : "true"} />
+              <button className={`button ${transaction.paidAt ? "secondary" : ""}`} type="submit">
+                {transaction.paidAt ? "Mark as unpaid" : "Mark as paid"}
+              </button>
+            </form>
+          </article>
           <article className="surface panel">
             <div className="panel-head"><h2><Fingerprint size={18} /> Source trace</h2></div>
             <dl className="data-list">

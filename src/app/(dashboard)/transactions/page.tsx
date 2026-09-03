@@ -28,7 +28,7 @@ export default async function TransactionsPage({
 
         {transactions.length ? (
           <div className="table-wrap"><table>
-            <thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Status</th><th>Effect</th></tr></thead>
+            <thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Status</th><th>Payment</th><th>Effect</th></tr></thead>
             <tbody>{transactions.map((transaction) => {
               const effect = expenseEffect(transaction.type, transaction.amountMinor);
               return <tr key={transaction.id}>
@@ -36,6 +36,7 @@ export default async function TransactionsPage({
                 <td><Link className="text-link" href={`/transactions/${transaction.id}`}>{transaction.merchant.displayName}</Link><div className="muted">•••• {transaction.account.cardLast4}</div></td>
                 <td>{transaction.category.name}</td>
                 <td><span className={`badge ${transaction.status.toLowerCase()}`}>{transaction.status}</span></td>
+                <td><span className={`badge ${transaction.paidAt ? "paid" : "unpaid"}`}>{transaction.paidAt ? "Paid" : "Unpaid"}</span></td>
                 <td className={`transaction-amount ${effect < 0 ? "negative" : ""}`}>{formatBaht(effect, true)}</td>
               </tr>;
             })}</tbody>

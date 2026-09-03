@@ -181,6 +181,7 @@ model Transaction {
   semanticFingerprint  String
   note                 String?
   appliedRuleId        String?
+  paidAt               DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
   rawEvent             RawEvent          @relation(fields: [rawEventId], references: [id], onDelete: Cascade)
@@ -192,6 +193,7 @@ model Transaction {
   reviewItems          ReviewItem[]
 
   @@index([occurredOn])
+  @@index([paidAt])
   @@index([status, occurredOn])
   @@index([merchantKey])
   @@index([semanticFingerprint])

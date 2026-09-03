@@ -19,11 +19,13 @@ export async function GET() {
     orderBy: [{ occurredOn: "asc" }, { createdAt: "asc" }],
   });
   const rows = [
-    ["date", "type", "status", "expense_effect_thb", "merchant", "category", "note", "card_last4", "available_credit_thb"],
+    ["date", "type", "status", "payment_status", "paid_at", "expense_effect_thb", "merchant", "category", "note", "card_last4", "available_credit_thb"],
     ...transactions.map((transaction) => [
       transaction.occurredOn.toISOString().slice(0, 10),
       transaction.type,
       transaction.status,
+      transaction.paidAt ? "paid" : "unpaid",
+      transaction.paidAt?.toISOString() ?? null,
       (expenseEffect(transaction.type, transaction.amountMinor) / 100).toFixed(2),
       transaction.merchant.displayName,
       transaction.category.name,

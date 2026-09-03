@@ -21,7 +21,10 @@ export function TransactionRow({ transaction }: { transaction: RowTransaction })
       </span>
       <span className={`transaction-amount ${effect < 0 ? "negative" : ""}`}>
         {formatBaht(effect, true)}
-        <span className={`badge ${transaction.status.toLowerCase()}`}>{transaction.status}</span>
+        <span className="transaction-badges">
+          <span className={`badge ${transaction.status.toLowerCase()}`}>{transaction.status}</span>
+          <span className={`badge ${transaction.paidAt ? "paid" : "unpaid"}`}>{transaction.paidAt ? "Paid" : "Unpaid"}</span>
+        </span>
       </span>
     </Link>
   );

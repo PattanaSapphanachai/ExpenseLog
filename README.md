@@ -11,10 +11,11 @@ InOutcome is a private spending tracker for UOB Thailand credit-card alerts that
 - Preserves every authorized raw event before parsing.
 - Creates balanced expense/liability ledger postings in integer satang.
 - Shows gross purchases, cancellations, and net monthly spending.
+- Tracks the all-time unpaid card balance and marks transactions paid individually or in bulk.
 - Supports exact merchant aliases with optional category and purchase-label defaults.
 - Provides authenticated JSON/CSV export and permanent financial-data deletion.
 
-It deliberately does not support income, statements, PDFs, email, other banks, public users, or card-bill reconciliation.
+It deliberately does not support income, statements, PDFs, email, other banks, public users, or statement reconciliation.
 
 ## Local development
 

@@ -1,15 +1,16 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, CreditCard } from "lucide-react";
+import { markAllTransactionsPaidAction } from "@/app/actions";
 import { MonthSelector } from "@/components/month-selector";
 import { TransactionRow } from "@/components/transaction-row";
-import { getDashboardSummary } from "@/modules/dashboard/queries";
+import { getDashboardSummary, getUnpaidSummary } from "@/modules/dashboard/queries";
 import { formatBaht } from "@/modules/uob/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;
-  const summary = await getDashboardSummary(month);
+  const [summary, unpaid] = await Promise.all([getDashboardSummary(month), getUnpaidSummary()]);
   const maxCategory = Math.max(1, ...summary.categories.map((category) => Math.max(0, category.amountMinor)));
   const monthLabel = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" }).format(summary.range.start);
 
@@ -23,6 +24,18 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
         </div>
         <MonthSelector selectedMonth={summary.range.selected} />
       </header>
+
+      <section className="bill-summary surface" aria-label="Credit card bill payment">
+        <span className="bill-icon"><CreditCard size={22} /></span>
+        <div>
+          <span className="metric-label">Unpaid card balance</span>
+          <strong className="bill-value">{formatBaht(unpaid.totalMinor)}</strong>
+          <p className="metric-note">{unpaid.count} unpaid {unpaid.count === 1 ? "transaction" : "transactions"} across all months</p>
+        </div>
+        <form action={markAllTransactionsPaidAction}>
+          <button className="button" type="submit" disabled={unpaid.count === 0}>Mark all as paid</button>
+        </form>
+      </section>
 
       <section className="metrics" aria-label="Monthly totals">
         <article className="metric surface" style={{ "--metric-tint": "#d5e9df" } as React.CSSProperties}>

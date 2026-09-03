@@ -1,5 +1,6 @@
 import type { Prisma, TransactionStatus, TransactionType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { calculateUnpaidTotal } from "@/modules/transactions/payment";
 
 export function monthRange(month?: string) {
   const nowBangkok = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -60,6 +61,21 @@ export async function getDashboardSummary(month?: string) {
     transactionCount: transactions.length,
     recent: transactions.slice(0, 6),
     categories: [...categoryTotals.values()].sort((a, b) => b.amountMinor - a.amountMinor),
+  };
+}
+
+export async function getUnpaidSummary() {
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      paidAt: null,
+      status: { not: "IGNORED" },
+    },
+    select: { type: true, amountMinor: true },
+  });
+
+  return {
+    count: transactions.length,
+    totalMinor: calculateUnpaidTotal(transactions),
   };
 }
 

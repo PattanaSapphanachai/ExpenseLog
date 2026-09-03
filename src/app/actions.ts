@@ -59,6 +59,32 @@ export async function updateTransactionAction(formData: FormData) {
   revalidatePath(`/transactions/${id}`);
 }
 
+export async function setTransactionPaymentAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  const paid = String(formData.get("paid") ?? "") === "true";
+  if (!id) throw new Error("Invalid transaction payment update");
+
+  await prisma.transaction.update({
+    where: { id },
+    data: { paidAt: paid ? new Date() : null },
+  });
+  revalidatePath("/");
+  revalidatePath("/transactions");
+  revalidatePath(`/transactions/${id}`);
+}
+
+export async function markAllTransactionsPaidAction() {
+  await requireAdmin();
+  const paidAt = new Date();
+  await prisma.transaction.updateMany({
+    where: { paidAt: null, createdAt: { lte: paidAt } },
+    data: { paidAt },
+  });
+  revalidatePath("/");
+  revalidatePath("/transactions");
+}
+
 export async function saveMerchantRuleAction(formData: FormData) {
   await requireAdmin();
   const transactionId = String(formData.get("transactionId") ?? "");
