@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { retryReview } from "@/modules/line/retry";
 import { normalizeMerchantKey } from "@/modules/uob/normalize";
 import { ensureExpenseLedgerAccount } from "@/modules/ledger/service";
 
@@ -148,10 +149,26 @@ export async function toggleRuleAction(formData: FormData) {
   revalidatePath("/rules");
 }
 
+export async function retryReviewAction(_previous: string, formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  let result;
+  try {
+    result = await prisma.$transaction((db) => retryReview(db, id));
+  } catch {
+    return "Could not save the transaction. Refresh the queue and try again.";
+  }
+  if (result.error) return result.error;
+  revalidatePath("/");
+  revalidatePath("/transactions");
+  revalidatePath("/reviews");
+  redirect(`/transactions/${result.transactionId}`);
+}
+
 export async function resolveReviewAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  await prisma.reviewItem.update({ where: { id }, data: { status: "DISMISSED", resolvedAt: new Date() } });
+  await prisma.reviewItem.updateMany({ where: { id, status: "OPEN" }, data: { status: "DISMISSED", resolvedAt: new Date() } });
   revalidatePath("/reviews");
 }
 

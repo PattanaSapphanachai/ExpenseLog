@@ -14,10 +14,10 @@ interface ParagraphMatch {
   availableCreditMinor: number | null;
 }
 
-const TH_PURCHASE = /มีการใช้บัตร\s+UOB-(?<card>\d{4})\s+@?(?<merchant>.+?)\s+(?<amount>[\d,]+\.\d{2})\s+(?<currency>[A-Z]{3})\s+วันที่\s+(?<day>\d{1,2})\/(?<month>\d{1,2})(?:\s+วงเงินคงเหลือใช้ได้\s+(?<credit>[\d,]+\.\d{2})\s+THB)?/i;
-const TH_CANCEL = /มีการยกเลิกทำรายการบัตร\s+UOB-(?<card>\d{4})\s+@?(?<merchant>.+?)\s+(?<amount>[\d,]+\.\d{2})\s+(?<currency>[A-Z]{3})\s+วันที่\s+(?<day>\d{1,2})\/(?<month>\d{1,2})(?:\s+วงเงินคงเหลือใช้ได้\s+(?<credit>[\d,]+\.\d{2})\s+THB)?/i;
-const EN_PURCHASE = /You have spent\s+(?<currency>[A-Z]{3})\s+(?<amount>[\d,]+\.\d{2})\s+using UOB card\s+\(ending UOB-(?<card>\d{4})\)\s+at\s+@?(?<merchant>.+?)\s+on\s+(?<day>\d{1,2})\/(?<month>\d{1,2})\.(?:\s+Available credit:\s+THB\s*(?<credit>[\d,]+\.\d{2}))?/i;
-const EN_CANCEL = /Transaction of\s+(?<currency>[A-Z]{3})\s+(?<amount>[\d,]+\.\d{2})\s+using UOB card\s+\(ending UOB-(?<card>\d{4})\)\s+at\s+@?(?<merchant>.+?)\s+on\s+(?<day>\d{1,2})\/(?<month>\d{1,2})\s+has been cancelled\.(?:\s+Available credit:\s+THB\s*(?<credit>[\d,]+\.\d{2}))?/i;
+const TH_PURCHASE = /มีการใช้บัตร\s+UOB-(?<card>\d{4})\s+@?(?<merchant>.+?)\s+(?<amount>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+(?<currency>[A-Z]{3})\s+วันที่\s+(?<day>\d{1,2})\/(?<month>\d{1,2})(?:\s+วงเงินคงเหลือใช้ได้\s+(?<credit>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+THB)?/i;
+const TH_CANCEL = /มีการยกเลิกทำรายการบัตร\s+UOB-(?<card>\d{4})\s+@?(?<merchant>.+?)\s+(?<amount>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+(?<currency>[A-Z]{3})\s+วันที่\s+(?<day>\d{1,2})\/(?<month>\d{1,2})(?:\s+วงเงินคงเหลือใช้ได้\s+(?<credit>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+THB)?/i;
+const EN_PURCHASE = /You have spent\s+(?<currency>[A-Z]{3})\s+(?<amount>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+using UOB card\s+\(ending UOB-(?<card>\d{4})\)\s+at\s+@?(?<merchant>.+?)\s+on\s+(?<day>\d{1,2})\/(?<month>\d{1,2})\.(?:\s+Available credit:\s+THB\s*(?<credit>\d+(?:,\d{3})*(?:\.\d{1,2})?)(?![\d.,]))?/i;
+const EN_CANCEL = /Transaction of\s+(?<currency>[A-Z]{3})\s+(?<amount>\d+(?:,\d{3})*(?:\.\d{1,2})?)\s+using UOB card\s+\(ending UOB-(?<card>\d{4})\)\s+at\s+@?(?<merchant>.+?)\s+on\s+(?<day>\d{1,2})\/(?<month>\d{1,2})\s+has been cancelled\.(?:\s+Available credit:\s+THB\s*(?<credit>\d+(?:,\d{3})*(?:\.\d{1,2})?)(?![\d.,]))?/i;
 
 function extract(
   text: string,

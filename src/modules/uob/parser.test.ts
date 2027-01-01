@@ -7,6 +7,24 @@ import { expenseEffect } from "./format";
 const receivedAt = new Date("2026-08-06T10:00:00.000Z");
 
 describe("parseUobAlert", () => {
+  it.each([
+    ["MO-MO PARADISE-CPK", "1,976.7", "25/10", 197670],
+    ["TMN 7-11", "144.5", "02/09", 14450],
+    ["WWW.GRAB.COM", "332", "06/08", 33200],
+  ] as const)("parses shortened amounts at %s", (merchant, amount, date, amountMinor) => {
+    const text = purchaseAlert.replaceAll("WWW.GRAB.COM", merchant)
+      .replaceAll("332.00", amount).replaceAll("06/08", date).replace(/\n+/g, " ");
+    expect(parseUobAlert(text, receivedAt)).toMatchObject({
+      ok: true, value: { merchantRaw: merchant, amountMinor, confidence: 1, languages: ["th", "en"] },
+    });
+  });
+
+  it("handles whole-baht cancellations and rejects excess precision", () => {
+    expect(parseUobAlert(cancellationAlert.replaceAll("214.00", "214"), receivedAt))
+      .toMatchObject({ ok: true, value: { amountMinor: 21400, confidence: 1 } });
+    expect(parseUobAlert(purchaseAlert.replaceAll("332.00", "332.123"), receivedAt).ok).toBe(false);
+  });
+
   it("parses one bilingual purchase as exactly one purchase", () => {
     const result = parseUobAlert(purchaseAlert, receivedAt);
     expect(result.ok).toBe(true);
